@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es" class="dark">
 <head>
@@ -132,6 +131,8 @@ const db=window.supabase.createClient(
 let currentUser=null;
 let editingProductId=null;
 let editingProductImages=[];
+let selectedProductFiles=[];
+let selectedProductPreviewUrls=[];
 
 const $=id=>document.getElementById(id);
 
@@ -362,14 +363,65 @@ if(error){alert('No se pudo eliminar: '+error.message);return}
 await loadApproved();
 }
 
+/* GESTIÓN INDIVIDUAL DE FOTOGRAFÍAS */
+
+function syncProductImageInput(){
+const transfer=new DataTransfer();
+selectedProductFiles.forEach(file=>transfer.items.add(file));
+$('pImages').files=transfer.files;
+}
+
+function renderProductImagePreview(){
+selectedProductPreviewUrls.forEach(url=>URL.revokeObjectURL(url));
+selectedProductPreviewUrls=[];
+
+const existing=editingProductImages.map((url,index)=>`
+<div class="relative w-20 h-20">
+<img src="${esc(url)}" class="w-full h-full object-cover rounded-lg border border-pix-border">
+<button type="button" onclick="removeExistingProductImage(${index})" title="Quitar esta foto" aria-label="Quitar esta foto" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold shadow-lg">×</button>
+</div>
+`).join('');
+
+const added=selectedProductFiles.map((file,index)=>{
+const url=URL.createObjectURL(file);
+selectedProductPreviewUrls.push(url);
+return `
+<div class="relative w-20 h-20">
+<img src="${url}" class="w-full h-full object-cover rounded-lg border border-pix-blue">
+<button type="button" onclick="removeNewProductImage(${index})" title="Quitar esta foto" aria-label="Quitar esta foto" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-500 text-white font-bold shadow-lg">×</button>
+</div>
+`;
+}).join('');
+
+$('pImagePreview').innerHTML=existing+added;
+}
+
+function removeExistingProductImage(index){
+editingProductImages.splice(index,1);
+renderProductImagePreview();
+$('productMessage').textContent='Foto quitada. Guardá las modificaciones para aplicar el cambio.';
+}
+
+function removeNewProductImage(index){
+selectedProductFiles.splice(index,1);
+syncProductImageInput();
+renderProductImagePreview();
+$('productMessage').textContent='Foto nueva quitada de la selección.';
+}
+
 $('pImages').addEventListener('change',()=>{
-$('pImagePreview').innerHTML='';
-Array.from($('pImages').files||[]).slice(0,6).forEach(f=>{
-const img=document.createElement('img');
-img.src=URL.createObjectURL(f);
-img.className='w-16 h-16 object-cover rounded-lg border border-pix-border';
-$('pImagePreview').appendChild(img);
-});
+const incoming=Array.from($('pImages').files||[]);
+const available=Math.max(0,6-editingProductImages.length-selectedProductFiles.length);
+const accepted=incoming.slice(0,available);
+selectedProductFiles.push(...accepted);
+syncProductImageInput();
+renderProductImagePreview();
+
+if(incoming.length>accepted.length){
+$('productMessage').textContent='El producto admite hasta 6 fotos en total. Se agregaron '+accepted.length+' foto(s); quitá alguna si querés cargar otras.';
+}else{
+$('productMessage').textContent=accepted.length?'Fotos agregadas a la selección. Las fotos anteriores se conservan.':'';
+}
 });
 
 /* GUARDAR PRODUCTO NUEVO O MODIFICAR UNO EXISTENTE */
@@ -379,7 +431,7 @@ e.preventDefault();
 
 $('productMessage').textContent=editingProductId?'Guardando modificaciones y fotografías...':'Guardando producto y fotografías...';
 
-const files=Array.from($('pImages').files||[]).slice(0,6);
+const files=[...selectedProductFiles];
 
 for(const file of files){
 if(file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){
@@ -468,6 +520,9 @@ ${(p.image_urls||[]).slice(0,1).map(u=>`<img src="${esc(u)}" class="w-full h-32 
 /* FUNCIONES DE EDICIÓN */
 
 function resetProductForm(){
+selectedProductPreviewUrls.forEach(url=>URL.revokeObjectURL(url));
+selectedProductPreviewUrls=[];
+selectedProductFiles=[];
 editingProductId=null;
 editingProductImages=[];
 $('productForm').reset();
@@ -513,15 +568,14 @@ $('pDescription').value=p.description||'';
 $('pSpecifications').value=p.specifications||'';
 $('pImages').value='';
 
-$('pImagePreview').innerHTML=editingProductImages.map(u=>
-'<img src="'+esc(u)+'" class="w-16 h-16 object-cover rounded-lg border border-pix-border">'
-).join('');
+selectedProductFiles=[];
+renderProductImagePreview();
 
 $('productFormTitle').textContent='Editar producto de PIXBOX';
 $('productSubmitButton').textContent='Guardar modificaciones';
 $('cancelEditButton').classList.remove('hidden');
 
-$('productMessage').textContent='Las fotos actuales se conservan; las nuevas se agregan al final.';
+$('productMessage').textContent='Podés quitar fotos con la X o agregar nuevas. Las fotos que no quites se conservan.';
 
 $('productForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
