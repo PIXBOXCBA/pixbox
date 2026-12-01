@@ -101,6 +101,14 @@ const db=window.supabase.createClient(
 
 <input id="pPrice" type="number" min="1" required placeholder="Precio ARS" class="bg-pix-bg border border-pix-border rounded-xl p-3 text-sm">
 
+<div class="md:col-span-2 bg-pix-bg border border-pix-border rounded-xl p-3">
+<label class="flex items-center gap-3 cursor-pointer">
+<input id="pIsOffer" type="checkbox" class="w-5 h-5 accent-emerald-500">
+<span class="font-semibold text-sm text-emerald-300">Marcar como Oferta / Promo</span>
+</label>
+<p class="text-xs text-slate-400 mt-1">Este producto podrá aparecer destacado en la sección de ofertas de la tienda.</p>
+</div>
+
 <div class="md:col-span-2">
 <label class="block text-xs text-slate-300 mb-1">Fotos del producto (hasta 6, máximo 5 MB cada una)</label>
 <input id="pImages" type="file" accept="image/jpeg,image/png,image/webp" multiple class="w-full text-xs text-slate-300">
@@ -463,6 +471,7 @@ title:$('pTitle').value.trim(),
 description:$('pDescription').value.trim(),
 specifications:$('pSpecifications').value.trim(),
 short_features,
+is_offer:$('pIsOffer').checked,
 category:[$('pCategory').value,$('pSubcategory').value,$('pDetail').value].filter(Boolean).join('|'),
 price:Number($('pPrice').value)
 };
@@ -505,6 +514,7 @@ $('storeProducts').innerHTML=(data||[]).map(p=>`
 <article class="bg-pix-surface border border-pix-border rounded-xl p-3">
 ${(p.image_urls||[]).slice(0,1).map(u=>`<img src="${esc(u)}" class="w-full h-32 object-cover rounded-lg mb-2">`).join('')}
 <b class="text-sm">${esc(p.title)}</b>
+${p.is_offer?'<span class="inline-block mt-1 bg-emerald-500 text-slate-950 text-xs font-bold rounded px-2 py-1">OFERTA / PROMO</span>':''}
 <p class="text-xs text-slate-400">${esc((p.category||'').split('|').filter(Boolean).join(' › '))}</p>
 <p class="text-xs text-pix-electric">$ ${Number(p.price).toLocaleString('es-AR')}</p>
 <p class="text-xs text-slate-400">${p.active?'Activo':'Oculto'} · ${(p.image_urls||[]).length} fotos</p>
@@ -526,6 +536,7 @@ selectedProductFiles=[];
 editingProductId=null;
 editingProductImages=[];
 $('productForm').reset();
+$('pIsOffer').checked=false;
 updateProductSubcategories();
 $('pImagePreview').innerHTML='';
 $('productFormTitle').textContent='Agregar producto nuevo a la tienda PIXBOX';
@@ -549,6 +560,7 @@ return;
 
 editingProductId=id;
 editingProductImages=Array.isArray(p.image_urls)?[...p.image_urls]:[];
+$('pIsOffer').checked=!!p.is_offer;
 
 $('pTitle').value=p.title||'';
 $('pPrice').value=p.price??'';
