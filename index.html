@@ -34,10 +34,66 @@ const db=window.supabase.createClient(PIXBOX_CONFIG.url,PIXBOX_CONFIG.key);
 <!-- Publicar usado -->
 <div id="publishModal" class="modal fixed inset-0 z-50 hidden items-center justify-center p-4 overflow-y-auto"><div class="bg-pix-surface border border-pix-border rounded-2xl max-w-lg w-full p-6 my-8"><div class="flex justify-between items-center border-b border-pix-border pb-4 mb-4"><div><h3 class="text-lg font-bold">Publicar producto usado</h3><p class="text-xs text-slate-400">Gratis • Requiere aprobación de PIXBOX</p></div><button onclick="closePublishModal()" class="text-slate-400">✕</button></div><form id="publishForm" onsubmit="submitUsedProduct(event)" class="space-y-3"><input id="pubTitle" required maxlength="100" placeholder="Título del producto *" class="w-full bg-pix-bg border border-pix-border rounded-xl p-3 text-sm"><div class="grid grid-cols-2 gap-3"><select id="pubCategory" required class="bg-pix-bg border border-pix-border rounded-xl p-3 text-sm"><option value="informatica">Informática y PC</option><option value="consolas">Consolas y Juegos</option><option value="perifericos">Periféricos y Monitores</option><option value="componentes">Componentes</option></select><input id="pubPrice" type="number" min="1" required placeholder="Precio ARS *" class="bg-pix-bg border border-pix-border rounded-xl p-3 text-sm"></div><input id="pubWhatsapp" type="tel" required placeholder="WhatsApp con código de área *" class="w-full bg-pix-bg border border-pix-border rounded-xl p-3 text-sm"><div><label for="pubProductState" class="block text-xs text-slate-300 mb-1">Estado del producto *</label><select id="pubProductState" required class="w-full bg-pix-bg border border-pix-border rounded-xl p-3 text-sm"><option value="">Seleccioná el estado</option><option>Como nuevo</option><option>Muy buen estado</option><option>Buen estado</option><option>Con detalles</option></select></div><textarea id="pubDescription" required maxlength="1500" rows="3" placeholder="Descripción del producto: características, accesorios incluidos, detalles, etc. *" class="w-full bg-pix-bg border border-pix-border rounded-xl p-3 text-sm"></textarea><div class="grid grid-cols-2 gap-3"><input id="pubCity" required maxlength="80" placeholder="Localidad *" class="min-w-0 bg-pix-bg border border-pix-border rounded-xl p-3 text-sm"><input id="pubProvince" required maxlength="80" placeholder="Provincia *" class="min-w-0 bg-pix-bg border border-pix-border rounded-xl p-3 text-sm"></div><div><label for="pubDelivery" class="block text-xs text-slate-300 mb-1">Modalidad de entrega *</label><select id="pubDelivery" required class="w-full bg-pix-bg border border-pix-border rounded-xl p-3 text-sm"><option value="">Seleccioná una opción</option><option value="Retiro en persona">Retiro en persona</option><option value="Envíos">Envíos</option><option value="Ambas opciones">Ambas opciones</option></select></div><div><label class="text-xs text-slate-300">Fotografías (máximo 3, hasta 5 MB cada una)</label><input id="pubImages" type="file" accept="image/jpeg,image/png,image/webp" multiple class="w-full text-xs text-slate-400 mt-2"><div id="imagePreviewContainer" class="flex gap-2 mt-2"></div></div><p class="text-[11px] text-slate-400 bg-pix-bg p-3 rounded-xl">Tu publicación será revisada por PIXBOX antes de aparecer. No se permiten productos nuevos de particulares.</p><div class="flex justify-end gap-3"><button type="button" onclick="closePublishModal()" class="text-sm text-slate-300">Cancelar</button><button id="publishSubmit" class="bg-pix-blue text-slate-950 font-bold text-sm px-5 py-2.5 rounded-xl">Enviar a revisión</button></div></form><p id="publishMessage" class="text-xs mt-3"></p></div></div>
 <!-- Carrito -->
-<div id="cartDrawer" class="fixed inset-0 z-50 hidden bg-black/75 flex justify-end"><div class="bg-pix-surface border-l border-pix-border w-full max-w-md h-full flex flex-col p-6"><div class="flex justify-between border-b border-pix-border pb-4"><div><h3 class="text-lg font-bold">Carrito PIXBOX</h3><p class="text-xs text-slate-400">Productos nuevos de la tienda</p></div><button onclick="toggleCart()">✕</button></div><div id="cartItems" class="flex-1 overflow-y-auto py-4 space-y-3"></div><div class="border-t border-pix-border pt-4 space-y-3"><div class="flex justify-between font-bold"><span>Total estimado</span><span id="cartTotal" class="text-pix-electric">$ 0</span></div><button onclick="checkoutStoreCart()" id="checkoutBtn" disabled class="w-full bg-pix-blue disabled:opacity-40 text-slate-950 font-bold py-3 rounded-xl">Finalizar compra con la tienda</button></div></div></div>
+<div id="cartDrawer" class="fixed inset-0 z-50 hidden bg-black/75 flex justify-end">
+  <div class="bg-pix-surface border-l border-pix-border w-full max-w-md h-full flex flex-col p-6">
+    <div class="flex justify-between border-b border-pix-border pb-4">
+      <div>
+        <h3 class="text-lg font-bold">Carrito PIXBOX</h3>
+        <p class="text-xs text-slate-400">Productos nuevos de la tienda</p>
+      </div>
+      <button onclick="toggleCart()">✕</button>
+    </div>
+
+    <div id="cartItems" class="flex-1 overflow-y-auto py-4 space-y-3"></div>
+
+    <div class="border-t border-pix-border pt-4 space-y-4">
+      <div>
+        <label for="paymentMethod" class="block text-xs font-semibold text-slate-300 mb-2">Forma de pago</label>
+        <select id="paymentMethod" onchange="updateCartPaymentUI()" class="w-full bg-pix-bg border border-pix-border rounded-xl p-3 text-sm text-white">
+          <option value="transfer">Transferencia / contado</option>
+          <option value="card">Tarjeta de crédito en cuotas</option>
+        </select>
+      </div>
+
+      <div id="installmentOptions" class="hidden">
+        <label for="installmentCount" class="block text-xs font-semibold text-slate-300 mb-2">Cantidad de cuotas</label>
+        <select id="installmentCount" onchange="renderCart()" class="w-full bg-pix-bg border border-pix-border rounded-xl p-3 text-sm text-white">
+          <option value="3">3 cuotas</option>
+          <option value="6">6 cuotas</option>
+          <option value="9">9 cuotas</option>
+          <option value="12">12 cuotas</option>
+        </select>
+      </div>
+
+      <div class="bg-pix-bg border border-pix-border rounded-xl p-4 space-y-2">
+        <div class="flex justify-between text-sm">
+          <span class="text-slate-400">Precio de contado</span>
+          <span id="cartCashTotal" class="font-semibold">$ 0</span>
+        </div>
+        <div id="financingSummary" class="hidden space-y-2">
+          <div class="flex justify-between text-sm">
+            <span class="text-slate-400">Total financiado estimado</span>
+            <span id="cartFinancedTotal" class="font-semibold text-pix-electric">$ 0,00</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span id="installmentLabel" class="text-sm text-slate-300">3 cuotas de</span>
+            <span id="cartInstallmentValue" class="text-lg font-extrabold text-pix-electric">$ 0,00</span>
+          </div>
+        </div>
+        <div class="border-t border-pix-border pt-2 flex justify-between font-bold">
+          <span>Total a pagar</span>
+          <span id="cartTotal" class="text-pix-electric">$ 0</span>
+        </div>
+      </div>
+
+      <button onclick="checkoutStoreCart()" id="checkoutBtn" disabled class="w-full bg-pix-blue disabled:opacity-40 text-slate-950 font-bold py-3 rounded-xl">Consultar compra por WhatsApp</button>
+      <p class="text-[11px] text-slate-400 text-center">La financiación es una simulación basada en los valores de referencia de Mercado Pago. El pago online estará disponible próximamente.</p>
+    </div>
+  </div>
+</div>
 <script>
-const state={products:[],cart:[],selectedCategory:'todos',selectedSubcategory:'todos',session:null,authMode:'login'};
-const $=id=>document.getElementById(id);const money=v=>'$ '+Number(v||0).toLocaleString('es-AR');
+const state={products:[],cart:[],selectedCategory:'todos',selectedSubcategory:'todos',session:null,authMode:'login',paymentMethod:'transfer',installments:3};
+const $=id=>document.getElementById(id);const money=v=>'$ '+Number(v||0).toLocaleString('es-AR');const moneyExact=v=>'$ '+Number(v||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
 function esc(v=''){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function showModal(id){$(id).classList.remove('hidden');$(id).classList.add('flex')}function hideModal(id){$(id).classList.add('hidden');$(id).classList.remove('flex')}
 function renderCategories(){const cats=PIXBOX_CONFIG.categories;$('categoryTabs').innerHTML=cats.map(c=>`<button onclick="selectCategory('${c.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap ${state.selectedCategory===c.id?'bg-pix-blue text-slate-950':'bg-pix-card text-slate-300 border border-pix-border'}">${c.label}</button>`).join('');const active=cats.find(c=>c.id===state.selectedCategory);const subs=active?.subs||[];const arcadeQuick=state.selectedCategory==='consolas-juegos'?`<button onclick="selectSubcategory('arcades')" class="px-3 py-1.5 rounded-lg text-[11px] whitespace-nowrap ${state.selectedSubcategory==='arcades'?'bg-pix-electric text-slate-950':'bg-pix-card text-slate-300 border border-pix-border'}">Todas las Arcades</button>`:'';$('subcategoryTabs').innerHTML=subs.length?`<button onclick="selectSubcategory('todos')" class="px-3 py-1.5 rounded-lg text-[11px] whitespace-nowrap ${state.selectedSubcategory==='todos'?'bg-pix-electric text-slate-950':'bg-pix-card text-slate-300 border border-pix-border'}">Todas</button>`+arcadeQuick+subs.map(([id,label])=>`<button onclick="selectSubcategory('${id}')" class="px-3 py-1.5 rounded-lg text-[11px] whitespace-nowrap ${state.selectedSubcategory===id?'bg-pix-electric text-slate-950':'bg-pix-card text-slate-300 border border-pix-border'}">${label}</button>`).join(''):''}
@@ -61,9 +117,86 @@ function openPublishModal(){if(!state.session){openAuthModal();$('authMessage').
 function closePublishModal(){hideModal('publishModal')}
 $('pubImages').addEventListener('change',()=>{$('imagePreviewContainer').innerHTML='';Array.from($('pubImages').files||[]).slice(0,3).forEach(f=>{const u=URL.createObjectURL(f);const im=document.createElement('img');im.src=u;im.className='w-16 h-16 object-cover rounded-lg';$('imagePreviewContainer').appendChild(im)})});
 async function submitUsedProduct(e){e.preventDefault();if(!state.session){$('publishMessage').textContent='Tu sesión venció. Ingresá nuevamente.';return}const files=Array.from($('pubImages').files||[]).slice(0,3);for(const f of files){if(f.size>5*1024*1024){$('publishMessage').textContent='Cada imagen debe pesar como máximo 5 MB.';return}if(!['image/jpeg','image/png','image/webp'].includes(f.type)){$('publishMessage').textContent='Usá imágenes JPG, PNG o WebP.';return}}$('publishSubmit').disabled=true;$('publishMessage').textContent='Enviando publicación...';const urls=[];for(const f of files){const ext=f.type==='image/png'?'png':f.type==='image/webp'?'webp':'jpg';const path=`${state.session.user.id}/${crypto.randomUUID()}.${ext}`;const up=await db.storage.from('pixbox-images').upload(path,f,{contentType:f.type,upsert:false});if(up.error){$('publishMessage').textContent='Error al subir una imagen: '+up.error.message;$('publishSubmit').disabled=false;return}urls.push(db.storage.from('pixbox-images').getPublicUrl(path).data.publicUrl)}const payload={user_id:state.session.user.id,title:$('pubTitle').value.trim(),description:$('pubDescription').value.trim(),category:$('pubCategory').value,price:Number($('pubPrice').value),whatsapp:$('pubWhatsapp').value.trim(),product_state:$('pubProductState').value,city:$('pubCity').value.trim(),province:$('pubProvince').value.trim(),delivery_option:$('pubDelivery').value,image_urls:urls,condition:'used',status:'pending'};const {error}=await db.from('listings').insert(payload);$('publishSubmit').disabled=false;if(error){$('publishMessage').textContent='No se pudo enviar: '+error.message;return}$('publishMessage').textContent='¡Listo! Tu publicación fue enviada y aparecerá cuando PIXBOX la apruebe.';$('publishForm').reset();$('imagePreviewContainer').innerHTML='';setTimeout(closePublishModal,2200)}
-function toggleCart(){$('cartDrawer').classList.toggle('hidden')};function addToCart(id){const p=state.products.find(x=>String(x.id)===String(id)&&x.condition==='NUEVO');if(!p)return;const ex=state.cart.find(x=>String(x.id)===String(id));if(ex)ex.qty++;else state.cart.push({...p,qty:1});renderCart();$('cartDrawer').classList.remove('hidden')};function removeFromCart(id){state.cart=state.cart.filter(x=>String(x.id)!==String(id));renderCart()}
-function renderCart(){const count=state.cart.reduce((s,p)=>s+p.qty,0),total=state.cart.reduce((s,p)=>s+p.price*p.qty,0);$('cartCount').textContent=count;$('cartTotal').textContent=money(total);$('checkoutBtn').disabled=!state.cart.length;$('cartItems').innerHTML=state.cart.length?state.cart.map(p=>`<div class="bg-pix-bg border border-pix-border rounded-xl p-3 flex justify-between gap-3"><div><b class="text-xs">${esc(p.title)}</b><div class="text-xs text-pix-electric">${p.qty} × ${money(p.price)}</div></div><button onclick="removeFromCart('${esc(p.id)}')" class="text-xs text-rose-400">Quitar</button></div>`).join(''):'<p class="text-sm text-slate-400 text-center py-10">Tu carrito está vacío.</p>'}
-function checkoutStoreCart(){if(!state.cart.length)return;const lines=state.cart.map(p=>`- ${p.qty}x ${p.title} (${money(p.price*p.qty)})`).join('\n');const total=state.cart.reduce((s,p)=>s+p.price*p.qty,0);const msg=`Hola PIXBOX! Quiero realizar la siguiente compra:\n${lines}\nTotal: ${money(total)}`;window.open(`https://wa.me/${PIXBOX_CONFIG.storeWhatsapp}?text=${encodeURIComponent(msg)}`,'_blank','noopener')}
+function toggleCart(){
+  $('cartDrawer').classList.toggle('hidden');
+}
+
+function addToCart(id){
+  const p=state.products.find(x=>String(x.id)===String(id)&&x.condition==='NUEVO');
+  if(!p)return;
+  const ex=state.cart.find(x=>String(x.id)===String(id));
+  if(ex)ex.qty++;
+  else state.cart.push({...p,qty:1});
+  renderCart();
+  $('cartDrawer').classList.remove('hidden');
+}
+
+function removeFromCart(id){
+  state.cart=state.cart.filter(x=>String(x.id)!==String(id));
+  renderCart();
+}
+
+// Factores de referencia calculados con el simulador de Mercado Pago.
+// Son estimativos y deben actualizarse si Mercado Pago modifica sus costos.
+const financingFactors={3:1.26076,6:1.44102,9:1.66786,12:1.88896};
+
+function updateCartPaymentUI(){
+  state.paymentMethod=$('paymentMethod').value;
+  $('installmentOptions').classList.toggle('hidden',state.paymentMethod!=='card');
+  $('financingSummary').classList.toggle('hidden',state.paymentMethod!=='card');
+  renderCart();
+}
+
+function renderCart(){
+  const count=state.cart.reduce((sum,p)=>sum+p.qty,0);
+  const cashTotal=state.cart.reduce((sum,p)=>sum+(Number(p.price)||0)*p.qty,0);
+  state.paymentMethod=$('paymentMethod').value;
+  state.installments=Number($('installmentCount').value);
+
+  const factor=financingFactors[state.installments]||1;
+  const financedTotal=Math.round(cashTotal*factor*100)/100;
+  const installmentValue=Math.round((financedTotal/state.installments)*100)/100;
+  const total=state.paymentMethod==='card'?financedTotal:cashTotal;
+
+  $('cartCount').textContent=count;
+  $('cartCashTotal').textContent=money(cashTotal);
+  $('cartTotal').textContent=state.paymentMethod==='card'?moneyExact(total):money(total);
+  $('cartFinancedTotal').textContent=moneyExact(financedTotal);
+  $('installmentLabel').textContent=state.installments+' cuotas de';
+  $('cartInstallmentValue').textContent=moneyExact(installmentValue);
+  $('checkoutBtn').disabled=!state.cart.length;
+
+  $('cartItems').innerHTML=state.cart.length
+    ?state.cart.map(p=>`
+      <div class="bg-pix-bg border border-pix-border rounded-xl p-3 flex justify-between gap-3">
+        <div>
+          <b class="text-xs">${esc(p.title)}</b>
+          <div class="text-xs text-pix-electric">${p.qty} × ${money(p.price)}</div>
+        </div>
+        <button onclick="removeFromCart('${esc(p.id)}')" class="text-xs text-rose-400">Quitar</button>
+      </div>
+    `).join('')
+    :'<p class="text-sm text-slate-400 text-center py-10">Tu carrito está vacío.</p>';
+}
+
+function checkoutStoreCart(){
+  if(!state.cart.length)return;
+  const cashTotal=state.cart.reduce((sum,p)=>sum+(Number(p.price)||0)*p.qty,0);
+  const factor=financingFactors[state.installments]||1;
+  const financedTotal=Math.round(cashTotal*factor*100)/100;
+  const lines=state.cart.map(p=>`- ${p.qty}x ${p.title} (${money(p.price*p.qty)})`).join('\n');
+  let paymentInfo;
+
+  if(state.paymentMethod==='card'){
+    const installmentValue=Math.round((financedTotal/state.installments)*100)/100;
+    paymentInfo=`Forma de pago: Tarjeta de crédito\nCantidad de cuotas: ${state.installments}\nTotal financiado estimado: ${moneyExact(financedTotal)}\n${state.installments} cuotas aproximadas de: ${moneyExact(installmentValue)}`;
+  }else{
+    paymentInfo=`Forma de pago: Transferencia / contado\nTotal a pagar: ${money(cashTotal)}`;
+  }
+
+  const msg=`Hola PIXBOX! Quiero consultar por esta compra:\n${lines}\n\nPrecio de contado: ${money(cashTotal)}\n${paymentInfo}\n\nQuisiera coordinar la compra.`;
+  window.open(`https://wa.me/${PIXBOX_CONFIG.storeWhatsapp}?text=${encodeURIComponent(msg)}`,'_blank','noopener');
+}
 async function loadProducts(){const {data:store,error:storeError}=await db.from('store_products').select('*').eq('active',true).order('created_at',{ascending:false});if(storeError)console.error('Error cargando tienda:',storeError);const {data:listings,error:listingsError}=await db.from('listings').select('*').eq('status','approved').order('created_at',{ascending:false});if(listingsError)console.error('Error cargando publicaciones:',listingsError);const fresh=(store||[]).map(p=>({...p,condition:'NUEVO',images:p.image_urls||[]}));const used=(listings||[]).map(p=>({...p,condition:'USADO',images:p.image_urls||[],sellerWhatsapp:p.whatsapp,productState:p.product_state,deliveryOption:p.delivery_option}));state.products=[...fresh,...used];renderProducts();syncProductRoute()}
 async function init(){const params=new URLSearchParams(window.location.search);if(params.get('seccion')==='arcades'){state.selectedCategory='consolas-juegos';state.selectedSubcategory='arcades'}renderCategories();const {data}=await db.auth.getSession();state.session=data.session;updateAccountButton();db.auth.onAuthStateChange((_event,session)=>{state.session=session;updateAccountButton()});await loadProducts();renderCart()}
 init();
